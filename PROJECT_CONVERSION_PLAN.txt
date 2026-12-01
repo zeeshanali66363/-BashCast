@@ -1,0 +1,64 @@
+PROJECT CONVERSION PLAN: -BashCast
+
+Goal
+Convert the project from an MLOps project into a deployed web application that predicts BBL cricket scores.
+
+Recommended Tool
+Use Streamlit because it is simple, suitable for machine-learning apps, and easy to deploy.
+
+Suggested Structure
+-BashCast/
+    app.py
+    README.md
+    requirements.txt
+    src/
+        predict.py
+        preprocessing.py
+    models/
+        model.pkl
+    data/
+        processed/
+        raw/
+    notebooks/
+    artifacts/
+        metrics_summary.json
+
+Main Steps
+1. Finish and evaluate the model-training notebook.
+2. Save the best model and required preprocessing files.
+3. Create src/preprocessing.py to prepare browser inputs correctly.
+4. Create src/predict.py to load the model and generate predictions.
+5. Create app.py with team, score, wicket, over, and venue inputs.
+6. Validate inputs and show a clear predicted final score.
+7. Test the model, preprocessing, and browser interface.
+8. Update requirements.txt with Streamlit and required libraries.
+9. Update the README for a web application project.
+10. Push the project to GitHub and deploy it using Streamlit Community Cloud or Hugging Face Spaces.
+
+Example requirements.txt
+streamlit
+pandas
+numpy
+scikit-learn
+joblib
+
+Run Locally
+pip install -r requirements.txt
+streamlit run app.py
+
+Deployment
+Use Streamlit Community Cloud or Hugging Face Spaces. Push app.py and the required files to GitHub, connect the repository, and deploy.
+
+README Should Include
+- Project description
+- Live app link
+- Screenshot
+- Prediction inputs
+- Model information
+- Evaluation metrics
+- Technologies used
+- Local setup instructions
+- Dataset information
+- Limitations and future improvements
+
+
