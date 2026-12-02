@@ -1,8 +1,12 @@
 pandas
 numpy
-scikit-learn
+scikit-learn==1.6.1
 seaborn
 matplotlib
 lightgbm
 xgboost
 catboost
+ipykernel
+pyarrow 
+fastparquet
+google.colab
