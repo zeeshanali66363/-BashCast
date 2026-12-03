@@ -1,0 +1,48 @@
+from fastapi.testclient import TestClient
+
+from api.main import app
+from src.predict import predict_first_innings
+
+client = TestClient(app)
+
+VALID_INPUT = {
+    "venue": "Sydney Cricket Ground",
+    "batting_team": "Sydney Sixers",
+    "opposition": "Brisbane Heat",
+    "over": 8,
+    "ball": 6,
+    "current_score": 82,
+    "wickets_lost": 3,
+    "horizon_overs": 5,
+    "runs_batter": 1,
+    "runs_extras": 0,
+    "runs_total": 1,
+    "is_wicket": 0,
+    "is_wide": 0,
+    "is_noball": 0,
+    "is_bye": 0,
+    "is_legbye": 0,
+}
+
+
+def test_prediction_helper():
+    result = predict_first_innings(VALID_INPUT)
+    assert result["predicted_score"] >= result["current_score"]
+    assert 2 <= result["horizon_overs"] <= 10
+
+
+def test_api_predict_endpoint():
+    response = client.post("/predict", json=VALID_INPUT)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["predicted_score"] >= body["current_score"]
+
+
+def test_api_rejects_invalid_horizon():
+    response = client.post("/predict", json={**VALID_INPUT, "horizon_overs": 11})
+    assert response.status_code == 422
+
+
+def test_health_and_metrics():
+    assert client.get("/").status_code == 200
+    assert client.get("/metrics").status_code == 200

@@ -9,9 +9,9 @@ app = FastAPI(title="BashCast BBL Score Predictor", version="1.0.0")
 
 
 class PredictionRequest(BaseModel):
-    venue: str
-    batting_team: str
-    opposition: str
+    venue: str = Field(min_length=1)
+    batting_team: str = Field(min_length=1)
+    opposition: str = Field(min_length=1)
     over: int = Field(ge=0, le=19)
     ball: int = Field(default=1, ge=1, le=6)
     current_score: int = Field(ge=0, le=500)
@@ -53,5 +53,7 @@ def predict(request: PredictionRequest) -> PredictionResponse:
     try:
         result = predict_first_innings(request.model_dump())
         return PredictionResponse(**result)
-    except (ValueError, KeyError, FileNotFoundError) as exc:
+    except (ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

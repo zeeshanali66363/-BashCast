@@ -112,6 +112,8 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
     for name, text in (("venue", venue), ("batting_team", batting_team), ("opposition", opposition)):
         if not text:
             raise ValueError(f"{name} is required")
+    if batting_team == opposition:
+        raise ValueError("batting_team and opposition must be different teams")
 
     over = _as_int(_get(values, "over", 0), "over", 0, 19)
     ball = _as_int(_get(values, "ball", 1), "ball", 1, 6)
