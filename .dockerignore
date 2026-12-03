@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+.vscode
+venv
+.env
+__pycache__
+*.py[cod]
+.pytest_cache
+.ipynb_checkpoints
+notebooks
+models/plots
+data/raw
+data/processed/*.csv
+tests
+README.md
+PROJECT_CONVERSION_PLAN.txt
