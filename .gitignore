@@ -242,7 +242,7 @@ __marimo__/
 
 # Trained models and heavyweight local artifacts
 /artifacts/*.joblib
-*.joblib
+# *.joblib
 *.pkl
 *.pickle
 *.pt

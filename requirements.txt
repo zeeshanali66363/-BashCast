@@ -9,4 +9,8 @@ catboost
 ipykernel
 pyarrow 
 fastparquet
-google.colab
+streamlit
+fastapi
+uvicorn
+pydantic
+requests
