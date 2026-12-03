@@ -1,0 +1,1 @@
+"""BashCast test package."""

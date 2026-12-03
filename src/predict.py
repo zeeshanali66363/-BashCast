@@ -1,15 +1,16 @@
+import sys
 import json
 from pathlib import Path
 from threading import Lock
 from typing import Any, Mapping
 
-import joblib
-import numpy as np
-import pandas as pd
-
-from .preprocessing import prepare_prediction_input
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import joblib
+from src.preprocessing import prepare_prediction_input
+
 MODEL_PATH = PROJECT_ROOT / "models" / "best_model.joblib"
 METRICS_PATH = PROJECT_ROOT / "artifacts" / "metrics_summary.json"
 SUPPORTED_HORIZONS = tuple(range(2, 11))

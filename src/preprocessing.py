@@ -1,6 +1,11 @@
+import sys
 import logging
 from pathlib import Path
 from typing import Any, Mapping
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import math
 import numpy as np
@@ -44,7 +49,6 @@ FEATURE_COLUMNS = [
 ]
 
 CATEGORICAL_COLUMNS = ["venue", "batting_team", "opposition"]
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TRAIN_DATA_PATH = PROJECT_ROOT / "data" / "processed" / "bbl_train.parquet"
 
 
