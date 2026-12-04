@@ -99,7 +99,6 @@ Example request:
   "horizon_overs": 5,
   "runs_batter": 1,
   "runs_extras": 0,
-  "runs_total": 1,
   "is_wicket": 0,
   "is_wide": 0,
   "is_noball": 0,

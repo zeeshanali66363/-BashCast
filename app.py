@@ -85,8 +85,6 @@ with right:
     is_bye = st.checkbox("Bye")
     is_legbye = st.checkbox("Leg-bye")
 
-runs_total = int(runs_batter + runs_extras)
-
 if st.button("Predict final score", type="primary", use_container_width=True):
     payload = {
         "venue": venue,
@@ -99,7 +97,6 @@ if st.button("Predict final score", type="primary", use_container_width=True):
         "horizon_overs": int(horizon),
         "runs_batter": int(runs_batter),
         "runs_extras": int(runs_extras),
-        "runs_total": runs_total,
         "is_wicket": int(is_wicket),
         "is_wide": int(is_wide),
         "is_noball": int(is_noball),

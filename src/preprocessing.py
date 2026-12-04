@@ -122,7 +122,7 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
 
     runs_batter = _as_int(_get(values, "runs_batter", _get(values, "last_ball_runs", 0)), "runs_batter", 0, 6)
     runs_extras = _as_int(_get(values, "runs_extras", _get(values, "last_ball_extras", 0)), "runs_extras", 0, 6)
-    runs_total = _as_int(_get(values, "runs_total", runs_batter + runs_extras), "runs_total", 0, 12)
+    runs_total = runs_batter + runs_extras
 
     position_balls = (over * 6) + ball
     if position_balls > 120:
