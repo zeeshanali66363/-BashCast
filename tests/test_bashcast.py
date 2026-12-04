@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 from src.predict import predict_first_innings
+from src.preprocessing import prepare_prediction_input
 
 client = TestClient(app)
 
@@ -53,3 +54,12 @@ def test_api_rejects_invalid_horizon():
 def test_health_and_metrics():
     assert client.get("/").status_code == 200
     assert client.get("/metrics").status_code == 200
+
+
+def test_preprocessing_derived_features():
+    regular = prepare_prediction_input(VALID_INPUT).iloc[0]
+    assert regular["legal_balls_bowled"] == 54
+    assert regular["is_powerplay"] == 0
+
+    wide = prepare_prediction_input({**VALID_INPUT, "is_wide": 1}).iloc[0]
+    assert wide["legal_balls_bowled"] == 53

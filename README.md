@@ -1,20 +1,14 @@
 # BashCast
 
-BashCast is an end-to-end machine-learning application for predicting first-innings BBL cricket scores. It combines a trained scikit-learn pipeline, a FastAPI prediction service, and a Streamlit user interface.
+BashCast is an end-to-end Big Bash League first-innings score prediction application. It uses a trained scikit-learn pipeline, a FastAPI service, and a Streamlit interface.
 
-The model supports prediction horizons from 2 to 10 overs and is limited to first-innings match states.
+## Features
 
-## Live application
-
-- Streamlit UI: add the Streamlit Community Cloud URL here after deployment.
-- FastAPI service: add the Render, Google Cloud Run, or Hugging Face Spaces URL here after deployment.
-- API documentation: `<API_URL>/docs`
-
-## Screenshot
-
-Add a screenshot of the deployed Streamlit interface at `docs/bashcast-ui.png`, then reference it here:
-
-`![BashCast prediction interface](docs/bashcast-ui.png)`
+- Predict a first-innings final score for horizons of 2–10 overs
+- Enter match state, batting context, and last-ball events in Streamlit
+- Use the same raw fields through the FastAPI `/predict` endpoint
+- Notebook-aligned match-state, rolling, and phase feature derivation
+- Docker support for deploying the FastAPI service
 
 ## Prediction inputs
 
@@ -26,47 +20,19 @@ Add a screenshot of the deployed Streamlit interface at `docs/bashcast-ui.png`, 
 - Current score
 - Wickets lost
 - Prediction horizon from 2 to 10 overs
-- Last-ball runs, extras, wicket, wide, no-ball, bye, and leg-bye fields
+- Runs off bat
+- Extras runs
+- Wicket
+- Wide
+- No-ball
+- Bye
+- Leg-bye
 
-## Model and features
-
-The notebook workflow creates strict first-innings, multi-horizon training rows. The winning pipeline is a Ridge regression model with training-only preprocessing:
-
-- One-hot encoding for venue, batting team, and opposition
-- Median imputation and standard scaling for numerical features
-- Chronological season-based train, validation, and test splits
-- Grouped cross-validation by match ID to reduce match leakage
-- Targets covering `plus_2` through `plus_10` horizons
-
-The model artifact is stored at `models/best_model.joblib`. Evaluation data and metadata are stored in `artifacts/metrics_summary.json`.
-
-## Evaluation metrics
-
-The notebook-selected Ridge model reports the following held-out test metrics:
-
-| Metric | Test result |
-|---|---:|
-| RMSE | 14.7954 runs |
-| MAE | 10.9089 runs |
-| R² | 0.9126 |
-
-Validation RMSE is 13.4782 runs. Metrics vary by prediction horizon and match context; the complete breakdown is available through `GET /metrics` and in `artifacts/metrics_summary.json`.
-
-## Technologies
-
-- Python
-- pandas and NumPy
-- scikit-learn
-- Joblib
-- FastAPI and Pydantic
-- Streamlit
-- PyArrow and Fastparquet
-- pytest
-- Docker
+Derived model features such as current run rate, remaining balls, rolling runs, rolling run rates, wickets remaining, dot/four/six flags, and phase flags are calculated by `src/preprocessing.py`.
 
 ## Local setup
 
-### 1. Create and activate a virtual environment
+Create and activate the virtual environment:
 
 ```powershell
 python -m venv venv
@@ -75,45 +41,51 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 2. Start the API
+## Run the API
 
 ```powershell
-uvicorn api.main:app --reload
+python -m uvicorn api.main:app --reload
 ```
 
-The API is available at `http://localhost:8000`, with Swagger documentation at `http://localhost:8000/docs`.
+API documentation:
 
-### 3. Start the Streamlit UI
+```text
+http://localhost:8000/docs
+```
 
-In another terminal:
+## Run the Streamlit interface
 
 ```powershell
 streamlit run app.py
 ```
 
-Open the URL displayed by Streamlit, normally `http://localhost:8501`.
+Open the URL printed by Streamlit, normally:
 
-## API usage
+```text
+http://localhost:8501
+```
 
-Health check:
+## API endpoints
+
+### Health check
 
 ```text
 GET /
 ```
 
-Model metrics:
+### Metrics
 
 ```text
 GET /metrics
 ```
 
-Prediction:
+### Prediction
 
 ```text
 POST /predict
 ```
 
-Example request body:
+Example request:
 
 ```json
 {
@@ -136,15 +108,21 @@ Example request body:
 }
 ```
 
-## Run with Docker
+## Testing
 
-Build the FastAPI image:
+```powershell
+python -m pytest tests/test_bashcast.py -q
+```
+
+## Docker
+
+Build the API image:
 
 ```powershell
 docker build -t bashcast-api .
 ```
 
-Run the container:
+Run the API:
 
 ```powershell
 docker run --rm -p 8000:8000 bashcast-api
@@ -152,67 +130,43 @@ docker run --rm -p 8000:8000 bashcast-api
 
 Open `http://localhost:8000/docs`.
 
-## Testing
-
-Run the automated prediction and API tests:
-
-```powershell
-python -m pytest tests/test_bashcast.py -q
-```
-
-## Dataset
-
-The source data is BBL match delivery data in Cricsheet JSON format, stored in `data/raw/bbl_male_json.zip`. The notebooks prepare cleaned and chronological parquet datasets under `data/processed`:
-
-- `bbl_deliveries_cleaned.parquet`
-- `bbl_train.parquet`
-- `bbl_val.parquet`
-- `bbl_test.parquet`
-
-The project is restricted to standard first-innings deliveries. It excludes prohibited chasing and second-innings target fields.
-
 ## Project structure
 
 ```text
 -BashCast/
+├── app.py
 ├── api/
 │   └── main.py
-├── app.py
+├── src/
+│   ├── preprocessing.py
+│   └── predict.py
+├── models/
+│   └── best_model.joblib
 ├── artifacts/
 │   └── metrics_summary.json
 ├── data/
 │   ├── processed/
 │   └── raw/
-├── models/
-│   ├── best_model.joblib
-│   └── plots/
 ├── notebooks/
-├── src/
-│   ├── preprocessing.py
-│   └── predict.py
 ├── tests/
-│   └── test_bashcast.py
 ├── Dockerfile
 └── requirements.txt
 ```
 
-## Deployment
+## Model and evaluation
 
-### Streamlit Community Cloud
+The notebook workflow uses a Ridge regression pipeline with chronological, leakage-safe train, validation, and test splits. The model uses venue, team, match-state, rolling, and phase features.
 
-1. Push this repository to GitHub.
-2. Create a new Streamlit Community Cloud app.
-3. Set the entry point to `app.py`.
-4. Install dependencies from `requirements.txt`.
-5. Add the deployed API URL to the Streamlit app configuration when the UI is changed to call a remote API.
+Reported held-out test metrics:
 
-### Docker FastAPI service
+| Metric | Result |
+|---|---:|
+| RMSE | 14.7954 runs |
+| MAE | 10.9089 runs |
+| R² | 0.9126 |
 
-Deploy the Dockerfile to Render, Google Cloud Run, or Hugging Face Spaces. Ensure the service exposes port `8000` and that the model and processed parquet files remain included in the container.
+## Limitations
 
-## Limitations and future improvements
-
-- Predictions use user-provided match state and a best-effort historical fallback, rather than live ball-by-ball match integration.
-- Unknown venue or team categories are handled with the notebook's encoder fallback behavior; accuracy may be lower outside observed categories.
-- Multi-horizon accuracy decreases as the prediction horizon grows.
-- Future work could add live scores, innings outcome confidence intervals, a simulation endpoint, authentication, monitoring, and CI/CD deployment automation.
+- Predictions are based on the supplied match state and cannot incorporate live unseen match history.
+- Unknown teams or venues may reduce accuracy because the model uses notebook-trained categorical encodings.
+- Accuracy generally decreases as the prediction horizon grows.

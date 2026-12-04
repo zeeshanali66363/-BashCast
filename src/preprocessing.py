@@ -1,18 +1,13 @@
 import sys
-import logging
 from pathlib import Path
 from typing import Any, Mapping
+
+import numpy as np
+import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-
-import math
-import numpy as np
-import pandas as pd
-
-LOGGER = logging.getLogger("bbl_cleaning")
-logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 
 FEATURE_COLUMNS = [
     "venue",
@@ -99,13 +94,7 @@ def _historical_defaults(batting_team: str, opposition: str) -> tuple[float, flo
 
 
 def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
-    """
-    Convert browser or API input into one model-ready first-innings delivery row.
-
-    Required: venue, batting_team, opposition, over, ball, current_score,
-    wickets_lost, and horizon_overs. over is 0-based; ball is the ball number
-    within the over (1-6). wicket/last-ball fields describe the last completed ball.
-    """
+    """Convert the existing API/Streamlit snapshot into a notebook-compatible feature row."""
     if not isinstance(values, Mapping):
         raise TypeError("values must be a mapping")
 
@@ -125,13 +114,6 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
     wickets_lost = _as_int(_get(values, "wickets_lost", _get(values, "wickets", 0)), "wickets_lost", 0, 10)
     horizon_overs = _as_int(_get(values, "horizon_overs", _get(values, "horizon", 2)), "horizon_overs", 2, 10)
 
-    legal_balls_bowled = (over * 6) + ball
-    if legal_balls_bowled > 120:
-        raise ValueError("over and ball imply more than 120 legal balls")
-
-    balls_remaining = max(0, 120 - legal_balls_bowled)
-    wickets_remaining = max(0, 10 - wickets_lost)
-
     is_wicket = _as_flag(_get(values, "is_wicket", 0), "is_wicket")
     is_wide = _as_flag(_get(values, "is_wide", 0), "is_wide")
     is_noball = _as_flag(_get(values, "is_noball", 0), "is_noball")
@@ -142,28 +124,36 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
     runs_extras = _as_int(_get(values, "runs_extras", _get(values, "last_ball_extras", 0)), "runs_extras", 0, 6)
     runs_total = _as_int(_get(values, "runs_total", runs_batter + runs_extras), "runs_total", 0, 12)
 
-    is_four = _as_flag(_get(values, "is_four", int(runs_batter == 4)), "is_four")
-    is_six = _as_flag(_get(values, "is_six", int(runs_batter == 6)), "is_six")
-    is_dot = _as_flag(_get(values, "is_dot", int(runs_total == 0)), "is_dot")
+    position_balls = (over * 6) + ball
+    if position_balls > 120:
+        raise ValueError("over and ball imply more than 120 legal balls")
+
+    is_legal_ball = int(not (is_wide == 1 or is_noball == 1))
+    legal_balls_bowled = position_balls - (1 - is_legal_ball)
+
+    deliveries = pd.DataFrame([{
+        "match_id": "snapshot_match",
+        "innings": 1,
+        "over": over,
+        "ball": ball,
+        "runs_total": runs_total,
+        "runs_batter": runs_batter,
+        "runs_extras": runs_extras,
+        "is_wicket": is_wicket,
+        "is_wide": is_wide,
+        "is_noball": is_noball,
+        "is_bye": is_bye,
+        "is_legbye": is_legbye,
+        "horizon_overs": horizon_overs,
+    }])
+
+    deliveries = add_match_state(deliveries)
+    deliveries = add_rolling_and_phase_features(deliveries)
+    derived = deliveries.iloc[-1]
+    team_avg, opp_avg = _historical_defaults(batting_team, opposition)
 
     overs_bowled = legal_balls_bowled / 6.0
     crr = float(current_score / overs_bowled) if overs_bowled > 0 else 0.0
-
-    runs_last_12 = float(_get(values, "runs_last_12", min(current_score, 12)))
-    runs_last_30 = float(_get(values, "runs_last_30", min(current_score, 30)))
-    rr_last_12 = float(_get(values, "rr_last_12", crr))
-    rr_last_30 = float(_get(values, "rr_last_30", crr))
-
-    for name, number in (
-        ("runs_last_12", runs_last_12), ("runs_last_30", runs_last_30),
-        ("rr_last_12", rr_last_12), ("rr_last_30", rr_last_30),
-    ):
-        if not math.isfinite(number) or number < 0:
-            raise ValueError(f"{name} must be a finite non-negative number")
-
-    team_avg, opp_avg = _historical_defaults(batting_team, opposition)
-    team_avg = float(_get(values, "team_hist_avg_score", team_avg))
-    opp_avg = float(_get(values, "opp_hist_avg_conceded", opp_avg))
 
     row = {
         "venue": venue,
@@ -182,16 +172,16 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
         "legal_balls_bowled": legal_balls_bowled,
         "current_score": current_score,
         "wickets_lost": wickets_lost,
-        "is_dot": is_dot,
-        "is_four": is_four,
-        "is_six": is_six,
-        "wickets_remaining": wickets_remaining,
-        "balls_remaining": balls_remaining,
+        "is_dot": int(derived["is_dot"]),
+        "is_four": int(derived["is_four"]),
+        "is_six": int(derived["is_six"]),
+        "wickets_remaining": max(0, 10 - wickets_lost),
+        "balls_remaining": max(0, 120 - legal_balls_bowled),
         "crr": crr,
-        "runs_last_12": runs_last_12,
-        "runs_last_30": runs_last_30,
-        "rr_last_12": rr_last_12,
-        "rr_last_30": rr_last_30,
+        "runs_last_12": float(derived["runs_last_12"]),
+        "runs_last_30": float(derived["runs_last_30"]),
+        "rr_last_12": float(derived["rr_last_12"]),
+        "rr_last_30": float(derived["rr_last_30"]),
         "is_powerplay": int(over < 6),
         "is_death_overs": int(over >= 15),
         "team_hist_avg_score": team_avg,
@@ -204,6 +194,68 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
     for column in CATEGORICAL_COLUMNS:
         frame[column] = frame[column].astype("string")
     return frame
+
+
+def add_match_state(deliveries: pd.DataFrame) -> pd.DataFrame:
+    """Apply the feature-engineering notebook match-state formulas."""
+    result = deliveries.copy()
+    result["is_legal_ball"] = (~((result["is_wide"] == 1) | (result["is_noball"] == 1))).astype("int8")
+    innings_group = result.groupby(["match_id", "innings"], sort=False)
+
+    result["legal_balls_bowled"] = innings_group["is_legal_ball"].cumsum()
+    result["balls_remaining"] = (120 - result["legal_balls_bowled"]).clip(lower=0)
+    result["current_score"] = innings_group["runs_total"].cumsum()
+
+    wicket_column = "wickets_in_ball" if "wickets_in_ball" in result else "is_wicket"
+    result[wicket_column] = pd.to_numeric(result[wicket_column], errors="coerce").fillna(0)
+    result["wickets_lost"] = innings_group[wicket_column].cumsum()
+    result["wickets_remaining"] = (10 - result["wickets_lost"]).clip(lower=0)
+
+    overs_bowled = result["legal_balls_bowled"] / 6.0
+    result["crr"] = np.where(
+        result["legal_balls_bowled"] > 0,
+        result["current_score"] / overs_bowled,
+        0.0,
+    )
+    result["is_dot"] = (result["runs_total"] == 0).astype("int8")
+    result["is_four"] = (result["runs_batter"] == 4).astype("int8")
+    result["is_six"] = (result["runs_batter"] == 6).astype("int8")
+    return result
+
+
+def add_rolling_and_phase_features(deliveries: pd.DataFrame) -> pd.DataFrame:
+    """Apply the feature-engineering notebook rolling and phase formulas."""
+    sort_columns = [column for column in ("date", "match_id", "innings", "over", "ball") if column in deliveries.columns]
+    result = deliveries.sort_values(sort_columns, kind="stable").copy()
+
+    for window, column in ((12, "runs_last_12"), (30, "runs_last_30")):
+        result[column] = (
+            result.groupby(["match_id", "innings"], sort=False)["runs_total"]
+            .rolling(window=window, min_periods=1)
+            .sum()
+            .reset_index(level=[0, 1], drop=True)
+        )
+
+    for window, runs_column, balls_column, rate_column in (
+        (12, "runs_last_12", "legal_balls_last_12", "rr_last_12"),
+        (30, "runs_last_30", "legal_balls_last_30", "rr_last_30"),
+    ):
+        result[balls_column] = (
+            result.groupby(["match_id", "innings"], sort=False)["is_legal_ball"]
+            .rolling(window=window, min_periods=1)
+            .sum()
+            .reset_index(level=[0, 1], drop=True)
+        )
+        decimal_overs = result[balls_column] / 6.0
+        result[rate_column] = np.where(
+            decimal_overs > 0,
+            result[runs_column] / decimal_overs,
+            0.0,
+        )
+
+    result["is_powerplay"] = result["over"].lt(6).astype("int8")
+    result["is_death_overs"] = result["over"].ge(15).astype("int8")
+    return result
 
 
 # Clear alias for callers that prefer the shorter browser-preprocessing name.

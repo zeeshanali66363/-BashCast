@@ -32,10 +32,6 @@ class PredictionRequest(BaseModel):
     is_noball: int = Field(default=0, ge=0, le=1)
     is_bye: int = Field(default=0, ge=0, le=1)
     is_legbye: int = Field(default=0, ge=0, le=1)
-    runs_last_12: float | None = Field(default=None, ge=0)
-    runs_last_30: float | None = Field(default=None, ge=0)
-    rr_last_12: float | None = Field(default=None, ge=0)
-    rr_last_30: float | None = Field(default=None, ge=0)
 
 
 class PredictionResponse(BaseModel):
