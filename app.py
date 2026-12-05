@@ -5,10 +5,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import pandas as pd
 import streamlit as st
 
-from src.predict import get_metrics, predict_first_innings
+from src.predict import predict_first_innings
 
 
 st.set_page_config(

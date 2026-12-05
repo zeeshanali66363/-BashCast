@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: bashcast-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: CORS_ORIGINS
+        value: "*"

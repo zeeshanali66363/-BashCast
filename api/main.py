@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -8,11 +9,25 @@ if str(PROJECT_ROOT) not in sys.path:
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from src.predict import get_metrics, predict_first_innings
 
 app = FastAPI(title="BashCast BBL Score Predictor", version="1.0.0")
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "*").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 
 class PredictionRequest(BaseModel):

@@ -129,6 +129,24 @@ docker run --rm -p 8000:8000 bashcast-api
 
 Open `http://localhost:8000/docs`.
 
+## Deployment
+
+Deployment instructions are documented in `DEPLOYMENT.md`.
+
+- Streamlit Community Cloud: deploy `app.py` as the main file.
+- Render: use `render.yaml` or the included Dockerfile.
+- Google Cloud Run: build and deploy the Dockerfile; set the container port with `PORT`.
+- Hugging Face Spaces: use Docker mode.
+
+Before production use, configure `CORS_ORIGINS` with the exact Streamlit UI origin instead of the default wildcard origin.
+
+### Live deployment links
+
+- Streamlit app: add the deployed app URL here
+- FastAPI service: add the deployed API URL here
+
+A live screenshot can be added to this README after deployment.
+
 ## Project structure
 
 ```text
@@ -149,6 +167,8 @@ Open `http://localhost:8000/docs`.
 ├── notebooks/
 ├── tests/
 ├── Dockerfile
+├── render.yaml
+├── DEPLOYMENT.md
 └── requirements.txt
 ```
 
