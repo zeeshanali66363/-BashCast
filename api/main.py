@@ -26,6 +26,8 @@ class PredictionRequest(BaseModel):
     horizon_overs: int = Field(default=2, ge=2, le=10)
     runs_batter: int = Field(default=0, ge=0, le=6)
     runs_extras: int = Field(default=0, ge=0, le=6)
+    runs_last_12: int = Field(default=0, ge=0, le=500)
+    runs_last_30: int = Field(default=0, ge=0, le=500)
     is_wicket: int = Field(default=0, ge=0, le=1)
     is_wide: int = Field(default=0, ge=0, le=1)
     is_noball: int = Field(default=0, ge=0, le=1)

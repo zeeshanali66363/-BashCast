@@ -85,6 +85,17 @@ with right:
     is_bye = st.checkbox("Bye")
     is_legbye = st.checkbox("Leg-bye")
 
+st.subheader("Recent runs")
+recent1, recent2 = st.columns(2)
+with recent1:
+    runs_last_12 = st.number_input("Runs in last 12 balls", min_value=0, max_value=500, value=18, step=1)
+    rr_last_12 = runs_last_12 / 2.0
+    st.caption(f"Calculated RR (last 12): **{rr_last_12:.2f}**")
+with recent2:
+    runs_last_30 = st.number_input("Runs in last 30 balls", min_value=0, max_value=500, value=42, step=1)
+    rr_last_30 = runs_last_30 / 5.0
+    st.caption(f"Calculated RR (last 30): **{rr_last_30:.2f}**")
+
 if st.button("Predict final score", type="primary", use_container_width=True):
     payload = {
         "venue": venue,
@@ -102,6 +113,8 @@ if st.button("Predict final score", type="primary", use_container_width=True):
         "is_noball": int(is_noball),
         "is_bye": int(is_bye),
         "is_legbye": int(is_legbye),
+        "runs_last_12": int(runs_last_12),
+        "runs_last_30": int(runs_last_30),
     }
 
     try:

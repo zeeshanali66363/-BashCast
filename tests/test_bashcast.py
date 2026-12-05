@@ -24,11 +24,8 @@ VALID_INPUT = {
     "horizon_overs": 5,
     "runs_batter": 1,
     "runs_extras": 0,
-    "is_wicket": 0,
-    "is_wide": 0,
-    "is_noball": 0,
-    "is_bye": 0,
-    "is_legbye": 0,
+    "runs_last_12": 24,
+    "runs_last_30": 48,
 }
 
 
@@ -59,6 +56,10 @@ def test_preprocessing_derived_features():
     regular = prepare_prediction_input(VALID_INPUT).iloc[0]
     assert regular["legal_balls_bowled"] == 54
     assert regular["is_powerplay"] == 0
+    assert regular["runs_last_12"] == 24
+    assert regular["runs_last_30"] == 48
+    assert regular["rr_last_12"] == 12.0
+    assert regular["rr_last_30"] == 9.6
 
     wide = prepare_prediction_input({**VALID_INPUT, "is_wide": 1}).iloc[0]
     assert wide["legal_balls_bowled"] == 53

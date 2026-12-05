@@ -124,6 +124,11 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
     runs_extras = _as_int(_get(values, "runs_extras", _get(values, "last_ball_extras", 0)), "runs_extras", 0, 6)
     runs_total = runs_batter + runs_extras
 
+    runs_last_12 = _as_int(_get(values, "runs_last_12", 0), "runs_last_12", 0, 500)
+    runs_last_30 = _as_int(_get(values, "runs_last_30", 0), "runs_last_30", 0, 500)
+    rr_last_12 = float(runs_last_12 / 2.0)
+    rr_last_30 = float(runs_last_30 / 5.0)
+
     position_balls = (over * 6) + ball
     if position_balls > 120:
         raise ValueError("over and ball imply more than 120 legal balls")
@@ -178,10 +183,10 @@ def prepare_prediction_input(values: Mapping[str, Any]) -> pd.DataFrame:
         "wickets_remaining": max(0, 10 - wickets_lost),
         "balls_remaining": max(0, 120 - legal_balls_bowled),
         "crr": crr,
-        "runs_last_12": float(derived["runs_last_12"]),
-        "runs_last_30": float(derived["runs_last_30"]),
-        "rr_last_12": float(derived["rr_last_12"]),
-        "rr_last_30": float(derived["rr_last_30"]),
+        "runs_last_12": float(runs_last_12),
+        "runs_last_30": float(runs_last_30),
+        "rr_last_12": rr_last_12,
+        "rr_last_30": rr_last_30,
         "is_powerplay": int(over < 6),
         "is_death_overs": int(over >= 15),
         "team_hist_avg_score": team_avg,
