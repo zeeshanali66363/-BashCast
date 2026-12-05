@@ -37,7 +37,8 @@ def predict_first_innings(values: Mapping[str, Any]) -> dict[str, Any]:
     over = int(values.get("over", 0))
     if horizon not in SUPPORTED_HORIZONS:
         raise ValueError("horizon_overs must be between 2 and 10")
-    remaining = 20 - over
+
+    remaining = 20 - over - 1   # exclude the current over, which is in progress
     if remaining < 2:
         raise ValueError("At least 2 overs must remain in the first innings")
 
