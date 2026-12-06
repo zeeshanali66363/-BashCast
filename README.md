@@ -115,35 +115,39 @@ python -m pytest tests/test_bashcast.py -q
 
 ## Docker
 
+Docker is optional for local container validation. It is not required for Vercel.
+
 Build the API image:
 
 ```powershell
 docker build -t bashcast-api .
 ```
 
-Run the API:
+Run the API locally:
 
 ```powershell
-docker run --rm -p 8000:8000 bashcast-api
+docker run --rm -p 80:80 --env PORT=80 bashcast-api
 ```
 
-Open `http://localhost:8000/docs`.
+Open `http://localhost:80/docs`.
 
 ## Deployment
 
 Deployment instructions are documented in `DEPLOYMENT.md`.
 
-- Streamlit Community Cloud: deploy `app.py` as the main file.
-- Render: use `render.yaml` or the included Dockerfile.
-- Google Cloud Run: build and deploy the Dockerfile; set the container port with `PORT`.
-- Hugging Face Spaces: use Docker mode.
+- Primary FastAPI target: Vercel serverless Python deployment.
+- Streamlit UI: Streamlit Community Cloud.
+- Vercel entry point: `api/index.py` exports the FastAPI application.
+- Vercel routing: `vercel.json` sends application routes to `api/index.py`.
+- Docker: optional local validation only.
+- Render: do not use without an explicit deployment requirement.
 
-Before production use, configure `CORS_ORIGINS` with the exact Streamlit UI origin instead of the default wildcard origin.
+Configure `CORS_ORIGINS` with the exact Streamlit UI origin before production use. The current UI loads the model directly, so `BASHCAST_API_URL` is not required yet.
 
 ### Live deployment links
 
+- Vercel FastAPI service: add the deployed API URL here
 - Streamlit app: add the deployed app URL here
-- FastAPI service: add the deployed API URL here
 
 A live screenshot can be added to this README after deployment.
 
@@ -153,7 +157,8 @@ A live screenshot can be added to this README after deployment.
 -BashCast/
 ├── app.py
 ├── api/
-│   └── main.py
+│   ├── main.py
+│   └── index.py
 ├── src/
 │   ├── preprocessing.py
 │   └── predict.py
@@ -167,7 +172,7 @@ A live screenshot can be added to this README after deployment.
 ├── notebooks/
 ├── tests/
 ├── Dockerfile
-├── render.yaml
+├── vercel.json
 ├── DEPLOYMENT.md
 └── requirements.txt
 ```
